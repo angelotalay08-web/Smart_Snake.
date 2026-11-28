@@ -1,0 +1,1417 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Smart Snake — Carnival Edition</title>
+  <style>
+    :root {
+      --bg-outer: #070d26;
+      --stripe-a: #b91c1c;
+      --stripe-b: #7f1d1d;
+      --gold: #facc15;
+      --pill-bg: #1e3a8a;
+      --pill-border: #60a5fa;
+      --board-bg: #071912;
+      --card-dark: rgba(24, 10, 14, 0.88);
+      --text: #fffbeb;
+      --muted: #fde68a;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      height: 100%;
+    }
+
+    body {
+      background: radial-gradient(circle at top, #132257 0%, var(--bg-outer) 75%);
+      color: var(--text);
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      min-height: 100dvh;
+      padding: 10px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .carnival-panel {
+      background: repeating-linear-gradient(
+        -55deg,
+        var(--stripe-a) 0px,
+        var(--stripe-a) 22px,
+        var(--stripe-b) 22px,
+        var(--stripe-b) 44px
+      );
+      border: 2px solid var(--gold);
+      border-radius: 14px;
+      box-shadow: 0 0 16px rgba(250, 204, 21, 0.22), 0 10px 24px rgba(0, 0, 0, 0.5);
+    }
+
+    .star-row {
+      text-align: center;
+      color: var(--gold);
+      font-size: 0.68rem;
+      letter-spacing: 6px;
+      opacity: 0.92;
+      user-select: none;
+      line-height: 1.1;
+    }
+
+    /* Top Player Registration Bar */
+    .reg-bar {
+      padding: 8px 14px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      flex-shrink: 0;
+    }
+
+    .reg-main-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .reg-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .reg-title {
+      font-weight: 800;
+      font-size: 0.98rem;
+      color: #fff;
+      text-shadow: 0 2px 6px rgba(0, 0, 0, 0.65);
+    }
+
+    .btn-start-gold {
+      background: linear-gradient(180deg, #f59e0b, #b45309);
+      border: 1.5px solid var(--gold);
+      color: #fff;
+      font-weight: 800;
+      font-size: 0.88rem;
+      padding: 7px 15px;
+      border-radius: 8px;
+      cursor: pointer;
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.4);
+    }
+
+    .btn-start-gold:hover { filter: brightness(1.08); }
+    .btn-start-gold:active { transform: scale(0.97); }
+
+    .reg-inputs {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .reg-inputs input,
+    .reg-inputs select {
+      background: #f8fafc;
+      color: #0f172a;
+      border: 2px solid rgba(250, 204, 21, 0.7);
+      border-radius: 8px;
+      padding: 6px 10px;
+      font-size: 0.86rem;
+      font-weight: 600;
+      outline: none;
+    }
+
+    .reg-inputs input { width: 210px; }
+    .reg-inputs select { min-width: 150px; cursor: pointer; }
+
+    .reg-hint {
+      font-size: 0.75rem;
+      color: #fef3c7;
+      text-shadow: 0 1px 4px rgba(0, 0, 0, 0.7);
+    }
+
+    /* Main Grid: 16-inch screen fit */
+    .main-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.65fr) minmax(320px, 0.68fr);
+      gap: 14px;
+      align-items: stretch;
+      flex: 1;
+      min-height: 0;
+    }
+
+    .arena-card {
+      padding: 8px 16px 14px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      min-height: 0;
+    }
+
+    .hud-pills {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 7px;
+      flex-shrink: 0;
+    }
+
+    .hud-pill {
+      background: linear-gradient(180deg, #1d4ed8, #1e3a8a);
+      border: 1.5px solid var(--pill-border);
+      border-radius: 999px;
+      padding: 4px 12px;
+      font-size: 0.82rem;
+      font-weight: 700;
+      color: #fff;
+      box-shadow: 0 3px 8px rgba(0, 0, 0, 0.4);
+    }
+
+    .hud-pill strong { color: var(--gold); }
+    .esp-ok { color: #4ade80 !important; }
+    .esp-off { color: #fca5a5 !important; }
+
+    /* Responsive board sized to fit 16-inch viewport cleanly */
+    .board-frame {
+      position: relative;
+      width: 100%;
+      max-width: min(880px, calc((100dvh - 210px) * 1.3333));
+      aspect-ratio: 4 / 3;
+      background: var(--board-bg);
+      border: 2.5px solid var(--gold);
+      border-radius: 10px;
+      overflow: hidden;
+      box-shadow: 0 0 22px rgba(250, 204, 21, 0.28), inset 0 0 30px rgba(0, 0, 0, 0.65);
+      margin: auto;
+    }
+
+    canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    /* Outcome-Aware Post-Game Feedback & Ollama Coach Overlay */
+    .gameover-overlay {
+      position: absolute;
+      inset: 0;
+      background: rgba(7, 25, 18, 0.85);
+      backdrop-filter: blur(3px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 12;
+    }
+
+    .gameover-overlay.visible { display: flex; }
+
+    .go-box {
+      width: 100%;
+      max-width: 500px;
+      background: rgba(22, 10, 14, 0.95);
+      border: 2px solid var(--gold);
+      border-radius: 14px;
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      text-align: center;
+      box-shadow: 0 18px 42px rgba(0, 0, 0, 0.75);
+    }
+
+    .go-title {
+      font-size: 1.95rem;
+      font-weight: 900;
+      color: #ef4444;
+      letter-spacing: 1px;
+    }
+
+    .go-sub {
+      font-size: 0.98rem;
+      font-weight: 700;
+      color: #fff;
+    }
+
+    .go-scoreline {
+      font-size: 1.04rem;
+      font-weight: 800;
+      color: var(--gold);
+    }
+
+    .go-coach-card {
+      text-align: left;
+      background: rgba(30, 58, 138, 0.45);
+      border: 1.5px solid rgba(250, 204, 21, 0.55);
+      border-radius: 10px;
+      padding: 11px 13px;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .go-coach-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.75rem;
+      font-weight: 800;
+      color: var(--gold);
+    }
+
+    .go-coach-tip {
+      font-size: 0.92rem;
+      line-height: 1.45;
+      color: #fffbeb;
+    }
+
+    .go-status-line {
+      font-size: 0.74rem;
+      color: #fde68a;
+    }
+
+    .go-again {
+      font-size: 0.86rem;
+      color: #e2e8f0;
+    }
+
+    .go-actions {
+      display: flex;
+      justify-content: center;
+      gap: 8px;
+    }
+
+    /* Right Leaderboard Card */
+    .lb-card {
+      padding: 8px 15px 14px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 8px;
+      min-height: 0;
+    }
+
+    .lb-heading {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      font-size: 1.12rem;
+      font-weight: 900;
+      color: var(--gold);
+      text-shadow: 0 2px 6px rgba(0, 0, 0, 0.65);
+    }
+
+    .lb-inner {
+      background: var(--card-dark);
+      border: 1.5px solid rgba(250, 204, 21, 0.45);
+      border-radius: 10px;
+      padding: 10px 12px;
+      flex: 1;
+      min-height: 180px;
+      max-height: 360px;
+      overflow-y: auto;
+    }
+
+    .lb-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      font-size: 0.84rem;
+    }
+
+    .lb-entry { line-height: 1.35; color: #fffbeb; }
+    .lb-entry strong { color: #fff; }
+    .lb-tag { color: #fde68a; font-size: 0.78rem; }
+
+    .btn-refresh {
+      width: fit-content;
+      background: linear-gradient(180deg, #ef4444, #b91c1c);
+      border: 1.5px solid #fca5a5;
+      color: #fff;
+      font-weight: 800;
+      font-size: 0.82rem;
+      padding: 6px 13px;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+
+    .btn-refresh:hover { filter: brightness(1.08); }
+
+    .lb-divider {
+      border: none;
+      border-top: 1px solid rgba(250, 204, 21, 0.45);
+    }
+
+    .lb-rules {
+      font-size: 0.78rem;
+      line-height: 1.42;
+      color: #fffbeb;
+      text-shadow: 0 1px 4px rgba(0, 0, 0, 0.7);
+    }
+
+    @media (max-width: 1040px) {
+      .main-grid { grid-template-columns: 1fr; }
+      .board-frame { max-width: 760px; }
+      .reg-inputs input { width: 170px; }
+    }
+  </style>
+</head>
+<body>
+  <header class="carnival-panel reg-bar">
+    <div class="star-row">★ &nbsp; ★ &nbsp; ★ &nbsp; ★ &nbsp; ★</div>
+    <div class="reg-main-row">
+      <div class="reg-left">
+        <span class="reg-title">Player Registration</span>
+        <button id="startGameBtn" class="btn-start-gold">Start Game</button>
+      </div>
+      <div class="reg-inputs">
+        <input id="playerNameInput" type="text" maxlength="18" placeholder="Enter your name" />
+        <input id="courseSectionInput" type="text" maxlength="20" placeholder="Enter your course / section" />
+        <select id="modeSelect">
+          <option value="VS_AI">🤖 Player vs AI</option>
+          <option value="SOLO">🐍 Solo Run</option>
+        </select>
+      </div>
+    </div>
+    <div class="reg-hint" id="regHint">
+      Enter the next player's name and course, then press Start Game or ESP32 Start.
+    </div>
+  </header>
+
+  <main class="main-grid">
+    <section class="carnival-panel arena-card">
+      <div class="star-row">★ &nbsp; ★ &nbsp; ★ &nbsp; ★ &nbsp; ★</div>
+
+      <div class="hud-pills">
+        <div class="hud-pill">Score: <strong id="hudScore">0</strong></div>
+        <div class="hud-pill">AI Score: <strong id="hudAiScore">0</strong></div>
+        <div class="hud-pill">Time: <strong id="hudTime">60s</strong></div>
+        <div class="hud-pill">Level: <strong id="hudLevel">1</strong></div>
+        <div class="hud-pill">ESP32: <strong id="hudEsp" class="esp-off">Offline</strong></div>
+      </div>
+
+      <div class="board-frame">
+        <canvas id="gameCanvas" width="800" height="600"></canvas>
+
+        <div class="gameover-overlay" id="gameOverOverlay">
+          <div class="go-box">
+            <div class="go-title" id="goTitle">GAME OVER!</div>
+            <div class="go-sub" id="goReason">Crash!</div>
+            <div class="go-scoreline" id="goScoreline">YOUR SCORE: 0 | AI: 0</div>
+
+            <div class="go-coach-card">
+              <div class="go-coach-top">
+                <span>AI COACH (<span id="goPlaystyle">All-Rounder</span> · <span id="goOutcome">SOLO</span>)</span>
+                <span id="goSource">Rule Fallback</span>
+              </div>
+              <div class="go-coach-tip" id="goCoachTip">
+                Keep a 1-cell safety buffer before turning near walls or snake bodies.
+              </div>
+              <div class="go-status-line" id="goCoachStatus">
+                Waiting for local Ollama (llama3.2) via /coach...
+              </div>
+            </div>
+
+            <div class="go-again">Press Start Game to play again</div>
+            <div class="go-actions">
+              <button id="overlayRestartBtn" class="btn-start-gold">Start Game (3-2-1)</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <aside class="carnival-panel lb-card">
+      <div class="star-row">★ &nbsp; ★ &nbsp; ★ &nbsp; ★ &nbsp; ★</div>
+      <div class="lb-heading">
+        <span>🎟️</span>
+        <span>Leaderboard — Top 20</span>
+      </div>
+
+      <div class="lb-inner">
+        <ul class="lb-list" id="leaderboardList">
+          <li class="lb-entry"><span class="lb-tag">Loading scores...</span></li>
+        </ul>
+      </div>
+
+      <button id="refreshScoresBtn" class="btn-refresh">Refresh scores</button>
+      <hr class="lb-divider" />
+
+      <div class="lb-rules">
+        In Player vs AI mode, compete on the same arena and collect food, coins, and boosts.
+        Knocking out the AI awards +50 points and respawns the AI. Game ends after 60 seconds
+        or when you hit a wall, yourself, or an obstacle.
+      </div>
+    </aside>
+  </main>
+
+  <script>
+    const COLS = 32;
+    const ROWS = 24;
+    const CELL_W = 800 / COLS;
+    const CELL_H = 600 / ROWS;
+
+    const canvas = document.getElementById("gameCanvas");
+    const ctx = canvas.getContext("2d");
+
+    const startGameBtn = document.getElementById("startGameBtn");
+    const overlayRestartBtn = document.getElementById("overlayRestartBtn");
+    const refreshScoresBtn = document.getElementById("refreshScoresBtn");
+    const playerNameInput = document.getElementById("playerNameInput");
+    const courseSectionInput = document.getElementById("courseSectionInput");
+    const modeSelect = document.getElementById("modeSelect");
+    const regHint = document.getElementById("regHint");
+
+    const hudScore = document.getElementById("hudScore");
+    const hudAiScore = document.getElementById("hudAiScore");
+    const hudTime = document.getElementById("hudTime");
+    const hudLevel = document.getElementById("hudLevel");
+    const hudEsp = document.getElementById("hudEsp");
+
+    const gameOverOverlay = document.getElementById("gameOverOverlay");
+    const goTitle = document.getElementById("goTitle");
+    const goReason = document.getElementById("goReason");
+    const goScoreline = document.getElementById("goScoreline");
+    const goPlaystyle = document.getElementById("goPlaystyle");
+    const goOutcome = document.getElementById("goOutcome");
+    const goSource = document.getElementById("goSource");
+    const goCoachTip = document.getElementById("goCoachTip");
+    const goCoachStatus = document.getElementById("goCoachStatus");
+    const leaderboardList = document.getElementById("leaderboardList");
+
+    const DIRS = {
+      UP: { x: 0, y: -1 },
+      DOWN: { x: 0, y: 1 },
+      LEFT: { x: -1, y: 0 },
+      RIGHT: { x: 1, y: 0 }
+    };
+    const OPPOSITE = { UP: "DOWN", DOWN: "UP", LEFT: "RIGHT", RIGHT: "LEFT" };
+
+    let gameMode = "VS_AI";
+    let phase = "READY";
+    let countdownText = "";
+    let countdownTimer = null;
+    let overlayTimer = null;
+
+    let snake = [];
+    let dir = "RIGHT";
+    let nextDir = "RIGHT";
+    let aiSnake = [];
+    let aiDir = "LEFT";
+    let bricks = [];
+    let food = null;
+    let coin = null;
+
+    let score = 0;
+    let aiScore = 0;
+    let level = 1;
+    let timeLeft = 60;
+    let survivedSec = 0;
+
+    let turnsCount = 0;
+    let foodsEaten = 0;
+    let coinsEaten = 0;
+    let nearMissCount = 0;
+    let aiKos = 0;
+    let stepsSinceFood = 0;
+    let totalFoodSteps = 0;
+    let endedByCollision = false;
+    let lastPlaystyle = "All-Rounder";
+    let lastMatchResult = "SOLO";
+    let savedThisRound = false;
+    let sessionSeq = 0;
+
+    let whirlAnim = {
+      active: false,
+      x: 0,
+      y: 0,
+      start: 0,
+      duration: 850
+    };
+
+    let lastTick = 0;
+    let lastSecTick = 0;
+    let lastEspCmdId = 0;
+    let lastEspStartId = 0;
+
+    function keyOf(c) { return `${c.x},${c.y}`; }
+    function samePos(a, b) { return a && b && a.x === b.x && a.y === b.y; }
+
+    function isBlocked(c, chkAi = true, chkPlayer = true) {
+      if (c.x < 0 || c.x >= COLS || c.y < 0 || c.y >= ROWS) return true;
+      if (bricks.some(b => samePos(b, c))) return true;
+      if (chkPlayer && snake.some(s => samePos(s, c))) return true;
+      if (chkAi && aiSnake.some(s => samePos(s, c))) return true;
+      return false;
+    }
+
+    function pickFreeCell() {
+      const candidates = [];
+      for (let y = 1; y < ROWS - 1; y++) {
+        for (let x = 1; x < COLS - 1; x++) {
+          const p = { x, y };
+          if (!isBlocked(p, true, true) && !samePos(p, food) && !samePos(p, coin)) {
+            candidates.push(p);
+          }
+        }
+      }
+      if (!candidates.length) return { x: 4, y: 4 };
+      return candidates[Math.floor(Math.random() * candidates.length)];
+    }
+
+    function buildLevelBricks(lvl) {
+      bricks = [];
+      const total = Math.min(24, (lvl - 1) * 4);
+      for (let i = 0; i < total; i++) {
+        bricks.push(pickFreeCell());
+      }
+    }
+
+    function sendPost(url, payload) {
+      fetch(url, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload)
+      }).catch(() => {});
+    }
+
+    function sendSound(ev) { sendPost("/sound-event", { event: ev }); }
+    function sendState(st) { sendPost("/game-state", { state: st }); }
+
+    function startWhirlAt(cell) {
+      if (!cell) return;
+      whirlAnim = {
+        active: true,
+        x: (cell.x + 0.5) * CELL_W,
+        y: (cell.y + 0.5) * CELL_H,
+        start: performance.now(),
+        duration: 850
+      };
+    }
+
+    function resetGame() {
+      clearTimeout(overlayTimer);
+      gameOverOverlay.classList.remove("visible");
+
+      gameMode = modeSelect.value;
+      snake = [{ x: 7, y: 12 }, { x: 6, y: 12 }, { x: 5, y: 12 }];
+      dir = "RIGHT";
+      nextDir = "RIGHT";
+
+      if (gameMode === "VS_AI") {
+        aiSnake = [{ x: 24, y: 12 }, { x: 25, y: 12 }, { x: 26, y: 12 }];
+        aiDir = "LEFT";
+      } else {
+        aiSnake = [];
+      }
+
+      score = 0;
+      aiScore = 0;
+      level = 1;
+      timeLeft = 60;
+      survivedSec = 0;
+      turnsCount = 0;
+      foodsEaten = 0;
+      coinsEaten = 0;
+      nearMissCount = 0;
+      aiKos = 0;
+      stepsSinceFood = 0;
+      totalFoodSteps = 0;
+      endedByCollision = false;
+      savedThisRound = false;
+
+      buildLevelBricks(level);
+      food = pickFreeCell();
+      coin = Math.random() < 0.65 ? pickFreeCell() : null;
+      syncHud();
+    }
+
+    function beginCountdownStart() {
+      clearInterval(countdownTimer);
+      resetGame();
+      phase = "COUNTDOWN";
+      sendState("READY");
+      sendSound("start");
+
+      const sequence = ["3", "2", "1", "GO!"];
+      let idx = 0;
+      countdownText = sequence[idx];
+
+      countdownTimer = setInterval(() => {
+        idx += 1;
+        if (idx < sequence.length) {
+          countdownText = sequence[idx];
+        } else {
+          clearInterval(countdownTimer);
+          countdownText = "";
+          phase = "PLAYING";
+          lastTick = performance.now();
+          lastSecTick = performance.now();
+          sendState("PLAYING");
+        }
+      }, 650);
+    }
+
+    function queueMove(newDir) {
+      if (!DIRS[newDir] || OPPOSITE[dir] === newDir) return;
+      if (nextDir !== newDir) turnsCount += 1;
+      nextDir = newDir;
+    }
+
+    function findBfsStep(origin, goal) {
+      if (!goal) return null;
+      const q = [];
+      const seen = new Set([keyOf(origin)]);
+
+      for (const d of Object.keys(DIRS)) {
+        const nxt = { x: origin.x + DIRS[d].x, y: origin.y + DIRS[d].y };
+        if (isBlocked(nxt, true, true)) continue;
+        seen.add(keyOf(nxt));
+        q.push({ pos: nxt, first: d });
+      }
+
+      while (q.length) {
+        const item = q.shift();
+        if (samePos(item.pos, goal)) return item.first;
+        for (const d of Object.keys(DIRS)) {
+          const nxt = { x: item.pos.x + DIRS[d].x, y: item.pos.y + DIRS[d].y };
+          const k = keyOf(nxt);
+          if (!seen.has(k) && !isBlocked(nxt, true, true)) {
+            seen.add(k);
+            q.push({ pos: nxt, first: item.first });
+          }
+        }
+      }
+      return null;
+    }
+
+    function countOpenSpace(startPos, cap = 140) {
+      if (isBlocked(startPos, true, true)) return 0;
+      const q = [startPos];
+      const visited = new Set([keyOf(startPos)]);
+      let total = 0;
+
+      while (q.length && total < cap) {
+        const cur = q.shift();
+        total += 1;
+        for (const d of Object.keys(DIRS)) {
+          const nb = { x: cur.x + DIRS[d].x, y: cur.y + DIRS[d].y };
+          const k = keyOf(nb);
+          if (!visited.has(k) && !isBlocked(nb, true, true)) {
+            visited.add(k);
+            q.push(nb);
+          }
+        }
+      }
+      return total;
+    }
+
+    function pickAiMove() {
+      if (!aiSnake.length) return aiDir;
+      const head = aiSnake[0];
+      const target = coin || food;
+      const minSafe = Math.max(6, Math.floor(aiSnake.length * 1.15));
+
+      const bfs = findBfsStep(head, target);
+      if (bfs) {
+        const test = { x: head.x + DIRS[bfs].x, y: head.y + DIRS[bfs].y };
+        if (countOpenSpace(test) >= minSafe) return bfs;
+      }
+
+      let best = aiDir;
+      let maxSpace = -1;
+      for (const d of Object.keys(DIRS)) {
+        if (OPPOSITE[aiDir] === d) continue;
+        const cand = { x: head.x + DIRS[d].x, y: head.y + DIRS[d].y };
+        if (isBlocked(cand, true, true)) continue;
+        const sp = countOpenSpace(cand);
+        if (sp > maxSpace) {
+          maxSpace = sp;
+          best = d;
+        }
+      }
+      return best;
+    }
+
+    function avgStepsPerFood() {
+      if (!foodsEaten) return "—";
+      return (totalFoodSteps / foodsEaten).toFixed(1);
+    }
+
+    function tickMs() {
+      const base = Math.max(82, 148 - (level - 1) * 11);
+      const paceAvg = foodsEaten > 0 ? totalFoodSteps / foodsEaten : 14;
+      let delta = 0;
+      if (nearMissCount >= 3 || paceAvg > 22) delta += 22;
+      else if (nearMissCount <= 1 && foodsEaten >= 2 && paceAvg < 12) delta -= 16;
+      return Math.max(75, Math.min(185, base + delta));
+    }
+
+    function trackNearMiss(head) {
+      const adj = [
+        { x: head.x + 1, y: head.y },
+        { x: head.x - 1, y: head.y },
+        { x: head.x, y: head.y + 1 },
+        { x: head.x, y: head.y - 1 }
+      ];
+      const blockedSides = adj.filter(p => isBlocked(p, true, false)).length;
+      if (blockedSides >= 3) nearMissCount += 1;
+    }
+
+    function detectPlaystyle() {
+      const turnRate = survivedSec > 0 ? turnsCount / survivedSec : 0;
+      if (aiKos >= 1 && coinsEaten >= 1) return "Tactical Pathser";
+      if (coinsEaten >= Math.max(2, foodsEaten)) return "Coin Hunter";
+      if (turnRate >= 2.2) return "Speedster";
+      if (survivedSec >= 35 && nearMissCount <= 2) return "Safe Survivor";
+      return "All-Rounder";
+    }
+
+    function outcomeFallbackTip(style, info) {
+      const { mode, outcome, pScore, aScore, collided } = info;
+      if (mode === "VS_AI") {
+        if (outcome === "WIN") {
+          return style === "Tactical Pathser"
+            ? `Strong win (${pScore}-${aScore})! Keep baiting the AI into narrow lanes without risking head-on traps.`
+            : `Solid win (${pScore}-${aScore})! Protect your lead by avoiding tight brick corners.`;
+        }
+        if (outcome === "LOSS") {
+          const diff = Math.max(0, aScore - pScore);
+          return diff >= 30
+            ? `AI led by ${diff} pts—grab gold coins early and cut off AI paths safely.`
+            : `Close loss (${pScore}-${aScore})! One extra coin or AI KO before time runs out flips the match.`;
+        }
+        return `Tied at ${pScore}-${aScore}! One clean coin pickup or AI trap can break the draw.`;
+      }
+      if (collided) {
+        return `${style} solo run ended on impact—keep a 1-cell buffer before turning near walls or bricks.`;
+      }
+      return `Solid ${style} solo run (${pScore} pts)—chain shorter food paths to build a higher score.`;
+    }
+
+    async function fetchCoachTip(payload, seqId) {
+      try {
+        const res = await fetch("/coach", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload)
+        });
+        if (!res.ok) {
+          goCoachStatus.textContent = "Using instant outcome-based fallback tip.";
+          return;
+        }
+        const data = await res.json();
+        if (seqId !== sessionSeq) return;
+
+        const src = data.source || "rule_fallback";
+        const mdl = data.model || (src === "ollama" ? "llama3.2" : "rule-based");
+        goCoachTip.textContent = (data.tip || payload.fallback_tip).trim();
+        goSource.textContent = src === "ollama" ? `Ollama (${mdl})` : "Rule Fallback";
+        goCoachStatus.textContent = src === "ollama"
+          ? `Generated locally by ${mdl}`
+          : "Ollama offline/slow — outcome-aware rule tip shown";
+      } catch (_) {
+        if (seqId === sessionSeq) {
+          goCoachStatus.textContent = "Ollama unreachable — outcome-aware rule tip shown";
+        }
+      }
+    }
+
+    async function autoSaveScoreIfEntered() {
+      if (savedThisRound) return;
+      const rawName = playerNameInput.value.trim();
+      if (!rawName) return;
+      const sec = courseSectionInput.value.trim();
+      const formattedName = sec ? `${rawName} (${sec})` : rawName;
+
+      try {
+        const res = await fetch("/leaderboard", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            name: formattedName,
+            score,
+            mode: gameMode,
+            match_result: lastMatchResult,
+            playstyle: lastPlaystyle
+          })
+        });
+        if (res.ok) {
+          savedThisRound = true;
+          regHint.textContent = `Saved ${formattedName} (${score} pts) to Leaderboard!`;
+          loadLeaderboard();
+        } else {
+          const err = await res.json().catch(() => ({}));
+          regHint.textContent = err.error || "Score not saved (check duplicate name).";
+        }
+      } catch (_) {}
+    }
+
+    function openOverlayCard(avgSteps, fallbackText) {
+      goTitle.textContent = "GAME OVER!";
+      goReason.textContent = endedByCollision ? "Crash!" : "Time's Up!";
+      goScoreline.textContent = gameMode === "VS_AI"
+        ? `YOUR SCORE: ${score} | AI: ${aiScore}`
+        : `YOUR SCORE: ${score} | SOLO RUN`;
+
+      goPlaystyle.textContent = lastPlaystyle;
+      goOutcome.textContent = lastMatchResult;
+      goSource.textContent = "Rule Fallback";
+      goCoachTip.textContent = fallbackText;
+      goCoachStatus.textContent = `Stats: ${survivedSec}s · Avg ${avgSteps} steps — asking llama3.2...`;
+
+      gameOverOverlay.classList.add("visible");
+    }
+
+    function finishRound(hitSomething, impactPos) {
+      if (phase === "GAME_OVER") return;
+      phase = "GAME_OVER";
+      endedByCollision = Boolean(hitSomething);
+
+      if (impactPos) startWhirlAt(impactPos);
+      sendSound("death");
+      sendState("GAME_OVER");
+
+      if (gameMode === "SOLO") lastMatchResult = "SOLO";
+      else if (score > aiScore) lastMatchResult = "WIN";
+      else if (aiScore > score) lastMatchResult = "LOSS";
+      else lastMatchResult = "DRAW";
+
+      lastPlaystyle = detectPlaystyle();
+      const avgSteps = avgStepsPerFood();
+      const fallbackText = outcomeFallbackTip(lastPlaystyle, {
+        mode: gameMode,
+        outcome: lastMatchResult,
+        pScore: score,
+        aScore: aiScore,
+        collided: endedByCollision
+      });
+
+      const delay = impactPos && endedByCollision ? 780 : 220;
+      clearTimeout(overlayTimer);
+      overlayTimer = setTimeout(() => {
+        if (phase === "GAME_OVER") openOverlayCard(avgSteps, fallbackText);
+      }, delay);
+
+      sessionSeq += 1;
+      fetchCoachTip({
+        score,
+        ai_score: aiScore,
+        mode: gameMode,
+        match_result: lastMatchResult,
+        playstyle: lastPlaystyle,
+        survived: survivedSec,
+        avg_steps: avgSteps,
+        near_misses: nearMissCount,
+        ai_kos: aiKos,
+        ended_by_collision: endedByCollision,
+        fallback_tip: fallbackText
+      }, sessionSeq);
+
+      autoSaveScoreIfEntered();
+    }
+
+    function tickGame() {
+      dir = nextDir;
+      const head = { x: snake[0].x + DIRS[dir].x, y: snake[0].y + DIRS[dir].y };
+      stepsSinceFood += 1;
+
+      const badPlayerMove =
+        head.x < 0 || head.x >= COLS ||
+        head.y < 0 || head.y >= ROWS ||
+        bricks.some(b => samePos(b, head)) ||
+        snake.slice(0, -1).some(s => samePos(s, head)) ||
+        aiSnake.some(s => samePos(s, head));
+
+      if (badPlayerMove) {
+        finishRound(true, head);
+        return;
+      }
+
+      snake.unshift(head);
+      let atePlayer = false;
+
+      if (food && samePos(head, food)) {
+        score += 10;
+        foodsEaten += 1;
+        totalFoodSteps += stepsSinceFood;
+        stepsSinceFood = 0;
+        atePlayer = true;
+        sendSound("food");
+        food = pickFreeCell();
+        if (score >= level * 60) {
+          level += 1;
+          buildLevelBricks(level);
+        }
+      }
+
+      if (coin && samePos(head, coin)) {
+        score += 25;
+        coinsEaten += 1;
+        atePlayer = true;
+        sendSound("coin");
+        coin = Math.random() < 0.7 ? pickFreeCell() : null;
+      }
+
+      if (!atePlayer) snake.pop();
+      trackNearMiss(head);
+
+      if (gameMode === "VS_AI" && aiSnake.length && phase === "PLAYING") {
+        aiDir = pickAiMove();
+        const aiHead = { x: aiSnake[0].x + DIRS[aiDir].x, y: aiSnake[0].y + DIRS[aiDir].y };
+
+        const badAiMove =
+          aiHead.x < 0 || aiHead.x >= COLS ||
+          aiHead.y < 0 || aiHead.y >= ROWS ||
+          bricks.some(b => samePos(b, aiHead)) ||
+          aiSnake.slice(0, -1).some(s => samePos(s, aiHead)) ||
+          snake.some(s => samePos(s, aiHead));
+
+        if (badAiMove) {
+          aiKos += 1;
+          score += 50;
+          startWhirlAt(aiHead);
+          aiSnake = [{ x: 24, y: 12 }, { x: 25, y: 12 }, { x: 26, y: 12 }];
+          aiDir = "LEFT";
+        } else {
+          aiSnake.unshift(aiHead);
+          let ateAi = false;
+          if (food && samePos(aiHead, food)) {
+            aiScore += 10;
+            ateAi = true;
+            food = pickFreeCell();
+          }
+          if (coin && samePos(aiHead, coin)) {
+            aiScore += 25;
+            ateAi = true;
+            coin = Math.random() < 0.7 ? pickFreeCell() : null;
+          }
+          if (!ateAi) aiSnake.pop();
+        }
+      }
+
+      if (!coin && Math.random() < 0.04) coin = pickFreeCell();
+      syncHud();
+    }
+
+    function syncHud() {
+      hudScore.textContent = String(score);
+      hudAiScore.textContent = String(aiScore);
+      hudTime.textContent = `${Math.max(0, timeLeft)}s`;
+      hudLevel.textContent = String(level);
+    }
+
+    // --- Realistic Arena, Food, Coins, and Snakes ---
+    function drawBoard() {
+      const turfGrad = ctx.createRadialGradient(
+        canvas.width * 0.5, canvas.height * 0.5, 40,
+        canvas.width * 0.5, canvas.height * 0.5, canvas.width * 0.7
+      );
+      turfGrad.addColorStop(0, "#0b281c");
+      turfGrad.addColorStop(1, "#05140e");
+      ctx.fillStyle = turfGrad;
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      ctx.strokeStyle = "rgba(134, 239, 172, 0.05)";
+      ctx.lineWidth = 1;
+      for (let x = 0; x <= COLS; x++) {
+        ctx.beginPath();
+        ctx.moveTo(x * CELL_W, 0);
+        ctx.lineTo(x * CELL_W, canvas.height);
+        ctx.stroke();
+      }
+      for (let y = 0; y <= ROWS; y++) {
+        ctx.beginPath();
+        ctx.moveTo(0, y * CELL_H);
+        ctx.lineTo(canvas.width, y * CELL_H);
+        ctx.stroke();
+      }
+    }
+
+    function drawRealisticFood(cell, now) {
+      if (!cell) return;
+      const cx = (cell.x + 0.5) * CELL_W;
+      const cy = (cell.y + 0.5) * CELL_H;
+      const bob = Math.sin(now / 220) * 1.3;
+      const r = Math.min(CELL_W, CELL_H) * 0.38;
+
+      ctx.save();
+      ctx.translate(cx, cy + bob);
+
+      // Soft ground shadow
+      ctx.fillStyle = "rgba(0, 0, 0, 0.35)";
+      ctx.beginPath();
+      ctx.ellipse(0, r + 3, r * 0.75, r * 0.28, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Glossy crimson/coral fruit body
+      const grad = ctx.createRadialGradient(-r * 0.3, -r * 0.3, r * 0.12, 0, 0, r);
+      grad.addColorStop(0, "#fda4af");
+      grad.addColorStop(0.35, "#f43f5e");
+      grad.addColorStop(1, "#881337");
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.arc(0, 0, r, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Specular shine spot
+      ctx.fillStyle = "rgba(255, 255, 255, 0.55)";
+      ctx.beginPath();
+      ctx.ellipse(-r * 0.32, -r * 0.3, r * 0.2, r * 0.11, -0.5, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Stem & leaf
+      ctx.strokeStyle = "#78350f";
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      ctx.moveTo(0, -r * 0.75);
+      ctx.lineTo(1.5, -r * 1.25);
+      ctx.stroke();
+
+      ctx.fillStyle = "#4ade80";
+      ctx.beginPath();
+      ctx.ellipse(r * 0.35, -r * 1.05, r * 0.34, r * 0.16, -0.35, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.restore();
+    }
+
+    function drawRealisticCoin(cell, now) {
+      if (!cell) return;
+      const cx = (cell.x + 0.5) * CELL_W;
+      const cy = (cell.y + 0.5) * CELL_H;
+      const r = Math.min(CELL_W, CELL_H) * 0.41;
+      const spinScale = Math.max(0.35, Math.abs(Math.cos(now / 260)));
+
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.scale(spinScale, 1);
+
+      // Outer gold rim
+      const goldGrad = ctx.createLinearGradient(-r, -r, r, r);
+      goldGrad.addColorStop(0, "#fef08a");
+      goldGrad.addColorStop(0.5, "#f59e0b");
+      goldGrad.addColorStop(1, "#b45309");
+
+      ctx.fillStyle = goldGrad;
+      ctx.beginPath();
+      ctx.arc(0, 0, r, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.lineWidth = 1.6;
+      ctx.strokeStyle = "#fffbeb";
+      ctx.stroke();
+
+      // Inner recessed ring
+      ctx.strokeStyle = "rgba(120, 53, 15, 0.65)";
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.arc(0, 0, r * 0.72, 0, Math.PI * 2);
+      ctx.stroke();
+
+      // Center star emblem
+      ctx.fillStyle = "#78350f";
+      ctx.font = `bold ${Math.round(r * 0.95)}px system-ui, sans-serif`;
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText("★", 0, 0.8);
+
+      ctx.restore();
+    }
+
+    function drawBricks() {
+      for (const b of bricks) {
+        const x = b.x * CELL_W + 2;
+        const y = b.y * CELL_H + 2;
+        const w = CELL_W - 4;
+        const h = CELL_H - 4;
+        const g = ctx.createLinearGradient(x, y, x, y + h);
+        g.addColorStop(0, "#dc2626");
+        g.addColorStop(1, "#7f1d1d");
+        ctx.fillStyle = g;
+        ctx.beginPath();
+        ctx.roundRect(x, y, w, h, 4);
+        ctx.fill();
+        ctx.strokeStyle = "rgba(254, 202, 202, 0.35)";
+        ctx.lineWidth = 1;
+        ctx.stroke();
+      }
+    }
+
+    function dirAngle(dName) {
+      if (dName === "UP") return -Math.PI / 2;
+      if (dName === "DOWN") return Math.PI / 2;
+      if (dName === "LEFT") return Math.PI;
+      return 0;
+    }
+
+    function drawRealisticSnake(parts, opts, now) {
+      if (!parts.length) return;
+      const baseRadius = Math.min(CELL_W, CELL_H) * 0.44;
+
+      // Draw from tail to neck so head sits cleanly on top
+      for (let i = parts.length - 1; i >= 1; i--) {
+        const seg = parts[i];
+        const cx = (seg.x + 0.5) * CELL_W;
+        const cy = (seg.y + 0.5) * CELL_H;
+        const taper = Math.max(0.55, 1 - (i / Math.max(parts.length + 2, 8)) * 0.38);
+        const rad = baseRadius * taper;
+
+        ctx.save();
+        ctx.translate(cx, cy);
+        ctx.fillStyle = i % 2 === 0 ? opts.bodyMain : opts.bodyAlt;
+        ctx.beginPath();
+        ctx.arc(0, 0, rad, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Subtle dorsal scale highlight
+        ctx.fillStyle = "rgba(255, 255, 255, 0.14)";
+        ctx.beginPath();
+        ctx.arc(-rad * 0.22, -rad * 0.22, rad * 0.42, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+
+      // Draw sculpted head with direction, eyes, and forked tongue
+      const head = parts[0];
+      const hx = (head.x + 0.5) * CELL_W;
+      const hy = (head.y + 0.5) * CELL_H;
+      const ang = dirAngle(opts.facing);
+
+      ctx.save();
+      ctx.translate(hx, hy);
+      ctx.rotate(ang);
+
+      // Flicking forked tongue
+      const flick = Math.sin(now / 110) > 0.25 ? 1 : 0.45;
+      ctx.strokeStyle = "#fb7185";
+      ctx.lineWidth = 1.6;
+      const tStart = baseRadius * 0.9;
+      const tEnd = baseRadius * (1.38 * flick);
+      ctx.beginPath();
+      ctx.moveTo(tStart, 0);
+      ctx.lineTo(tEnd, 0);
+      ctx.lineTo(tEnd + 3.5, -2.5);
+      ctx.moveTo(tEnd, 0);
+      ctx.lineTo(tEnd + 3.5, 2.5);
+      ctx.stroke();
+
+      // Head shape
+      ctx.fillStyle = opts.headColor;
+      ctx.beginPath();
+      ctx.ellipse(0, 0, baseRadius * 1.15, baseRadius * 0.98, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = "rgba(255, 255, 255, 0.35)";
+      ctx.lineWidth = 1.2;
+      ctx.stroke();
+
+      // Eyes
+      const eyeX = baseRadius * 0.28;
+      const eyeY = baseRadius * 0.46;
+      ctx.fillStyle = "#ffffff";
+      ctx.beginPath();
+      ctx.arc(eyeX, -eyeY, 3.3, 0, Math.PI * 2);
+      ctx.arc(eyeX, eyeY, 3.3, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = "#090d16";
+      ctx.beginPath();
+      ctx.arc(eyeX + 1.1, -eyeY, 1.7, 0, Math.PI * 2);
+      ctx.arc(eyeX + 1.1, eyeY, 1.7, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.restore();
+    }
+
+    function drawOwnerTag(headCell, text, fillCol, txtCol) {
+      if (!headCell) return;
+      const cx = (headCell.x + 0.5) * CELL_W;
+      const cy = headCell.y * CELL_H;
+
+      ctx.save();
+      ctx.font = "bold 11px system-ui, sans-serif";
+      const w = ctx.measureText(text).width + 12;
+      const h = 17;
+      const x = Math.max(4, Math.min(canvas.width - w - 4, cx - w / 2));
+      const y = Math.max(4, cy - h - 5);
+
+      ctx.fillStyle = fillCol;
+      ctx.beginPath();
+      ctx.roundRect(x, y, w, h, 6);
+      ctx.fill();
+
+      ctx.fillStyle = txtCol;
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(text, x + w / 2, y + h / 2 + 0.5);
+      ctx.restore();
+    }
+
+    function drawWhirl(now) {
+      if (!whirlAnim.active) return;
+      const elapsed = now - whirlAnim.start;
+      const p = Math.min(1, elapsed / whirlAnim.duration);
+      if (p < 1) {
+        const alpha = 1 - p;
+        ctx.save();
+        ctx.translate(whirlAnim.x, whirlAnim.y);
+
+        ctx.strokeStyle = `rgba(248, 113, 113, ${alpha})`;
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.arc(0, 0, 10 + p * 38, 0, Math.PI * 2);
+        ctx.stroke();
+
+        ctx.rotate(p * Math.PI * 5);
+        for (let i = 0; i < 4; i++) {
+          const ang = (i * Math.PI) / 2;
+          ctx.strokeStyle = `rgba(250, 204, 21, ${alpha})`;
+          ctx.lineWidth = 2.5;
+          ctx.beginPath();
+          ctx.arc(0, 0, 14 * (1 - p * 0.45), ang, ang + 0.9);
+          ctx.stroke();
+        }
+        ctx.restore();
+      } else {
+        whirlAnim.active = false;
+      }
+    }
+
+    function drawCountdown() {
+      if (phase !== "COUNTDOWN" || !countdownText) return;
+      ctx.save();
+      ctx.fillStyle = "rgba(7, 25, 18, 0.56)";
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      ctx.font = "bold 80px system-ui, sans-serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillStyle = countdownText === "GO!" ? "#4ade80" : "#facc15";
+      ctx.shadowColor = "rgba(0, 0, 0, 0.8)";
+      ctx.shadowBlur = 18;
+      ctx.fillText(countdownText, canvas.width / 2, canvas.height / 2);
+      ctx.restore();
+    }
+
+    function loop(now) {
+      if (phase === "PLAYING") {
+        if (now - lastSecTick >= 1000) {
+          lastSecTick = now;
+          timeLeft -= 1;
+          survivedSec += 1;
+          syncHud();
+          if (timeLeft <= 0) finishRound(false, snake[0]);
+        }
+
+        if (phase === "PLAYING" && now - lastTick >= tickMs()) {
+          lastTick = now;
+          tickGame();
+        }
+      }
+
+      drawBoard();
+      drawBricks();
+      drawRealisticFood(food, now);
+      drawRealisticCoin(coin, now);
+
+      if (gameMode === "VS_AI" && aiSnake.length) {
+        drawRealisticSnake(aiSnake, {
+          bodyMain: "#0284c7",
+          bodyAlt: "#0369a1",
+          headColor: "#7dd3fc",
+          facing: aiDir
+        }, now);
+      }
+
+      drawRealisticSnake(snake, {
+        bodyMain: "#16a34a",
+        bodyAlt: "#15803d",
+        headColor: "#86efac",
+        facing: dir
+      }, now);
+
+      drawOwnerTag(snake[0], "YOU", "#22c55e", "#052e16");
+      if (gameMode === "VS_AI" && aiSnake.length) {
+        drawOwnerTag(aiSnake[0], "AI", "#38bdf8", "#082f49");
+      }
+
+      drawWhirl(now);
+      drawCountdown();
+
+      requestAnimationFrame(loop);
+    }
+
+    window.addEventListener("keydown", (e) => {
+      if (document.activeElement === playerNameInput || document.activeElement === courseSectionInput) return;
+      const k = e.key;
+      if (k === "ArrowUp" || k === "w" || k === "W") { e.preventDefault(); queueMove("UP"); }
+      else if (k === "ArrowDown" || k === "s" || k === "S") { e.preventDefault(); queueMove("DOWN"); }
+      else if (k === "ArrowLeft" || k === "a" || k === "A") { e.preventDefault(); queueMove("LEFT"); }
+      else if (k === "ArrowRight" || k === "d" || k === "D") { e.preventDefault(); queueMove("RIGHT"); }
+      else if (k === " ") {
+        e.preventDefault();
+        if (phase !== "COUNTDOWN" && phase !== "PLAYING") beginCountdownStart();
+      }
+    });
+
+    startGameBtn.addEventListener("click", beginCountdownStart);
+    overlayRestartBtn.addEventListener("click", beginCountdownStart);
+    refreshScoresBtn.addEventListener("click", loadLeaderboard);
+
+    async function pollStatus() {
+      try {
+        const res = await fetch("/status", { cache: "no-store" });
+        if (!res.ok) return;
+        const st = await res.json();
+
+        const nowSec = Math.floor(Date.now() / 1000);
+        const connected = st.last_seen && (nowSec - Number(st.last_seen) <= 5);
+        hudEsp.textContent = connected ? "Connected" : "Offline";
+        hudEsp.className = connected ? "esp-ok" : "esp-off";
+
+        if (st.start_command_id && st.start_command_id !== lastEspStartId) {
+          lastEspStartId = st.start_command_id;
+          if (phase !== "COUNTDOWN" && phase !== "PLAYING") beginCountdownStart();
+        }
+
+        if (st.command_id && st.command_id !== lastEspCmdId) {
+          lastEspCmdId = st.command_id;
+          if (phase === "PLAYING" && st.last_direction) queueMove(st.last_direction);
+        }
+      } catch (_) {}
+    }
+
+    async function loadLeaderboard() {
+      try {
+        const res = await fetch("/leaderboard", { cache: "no-store" });
+        if (!res.ok) return;
+        const data = await res.json();
+        const rows = Array.isArray(data.leaderboard) ? data.leaderboard : [];
+        leaderboardList.innerHTML = rows.length
+          ? rows.map((r, i) => {
+              const metaParts = [r.match_result, r.playstyle].filter(Boolean).join(" · ");
+              return `
+                <li class="lb-entry">
+                  <strong>${i + 1}. ${r.name}</strong> — <strong>${r.score} pts</strong>
+                  ${metaParts ? `<span class="lb-tag">[${metaParts}]</span>` : ""}
+                </li>
+              `;
+            }).join("")
+          : `<li class="lb-entry"><span class="lb-tag">No scores yet.</span></li>`;
+      } catch (_) {}
+    }
+
+    resetGame();
+    loadLeaderboard();
+    pollStatus();
+    setInterval(pollStatus, 150);
+    requestAnimationFrame(loop);
+  </script>
+</body>
+</html>
